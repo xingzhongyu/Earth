@@ -1,0 +1,6 @@
+lack of gpu list
+No module named 'debugpy'
+remove controldiffeq in requirements
+remove vmaba
+add PlotFunc
+add ChebnetII_prop

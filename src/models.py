@@ -14,7 +14,6 @@ from utils import *
 from torch.autograd import Variable
 import sys
 
-from vmamba import CrossMambaFusionBlock,ConcatMambaFusionBlock
 from mamba_ssm import Mamba
 
 import torch.fft as fft
