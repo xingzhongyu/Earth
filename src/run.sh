@@ -1,6 +1,6 @@
 #!/bin/bash
-# horizon_list=(1 2 4)
-horizon_list=(10)
+horizon_list=(5 10 15)
+# horizon_list=(5)
 hid_list=(64 128)
 learning_rate_list=(0.001 0.0005)
 lambda_list=(1)
@@ -10,13 +10,11 @@ DATA="us_hhs"
 SIM_MAT="us_hhs-adj"
 LOG="hhs"
 MODEL="earth_epi"
-gpu_list=(0 1 2 3)
-# 
-# epochs=400
-epochs=2
+gpu_list=(4 5 6 7)
+epochs=400
 lam=0.1
-hid=128
-lr=0.001
+hid=64
+lr=1e-3
 
 # 
 for i in "${!horizon_list[@]}"

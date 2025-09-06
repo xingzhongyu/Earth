@@ -55,7 +55,7 @@ ap.add_argument('--seed', type=int, default=42, help='random seed')
 
 ap.add_argument('--epochs', type=int, default=1500, help='number of epochs to train')
 ap.add_argument('--lr', type=float, default=1e-3, help='initial learning rate')
-ap.add_argument('--weight_decay', type=float, default=5e-4, help='weight decay (L2 loss on parameters).')
+ap.add_argument('--weight_decay', type=float, default=1e-5, help='weight decay (L2 loss on parameters).')
 ap.add_argument('--dropout', type=float, default=0.2, help='dropout rate usually 0.2-0.5.')
 
 
@@ -72,7 +72,7 @@ ap.add_argument('--mylog', action='store_false', default=False,  help='save tens
 
 
 
-ap.add_argument('--window', type=int, default=20, help='')
+ap.add_argument('--window', type=int, default=64, help='')
 
 
 
@@ -192,7 +192,8 @@ def evaluate(data_loader, data, modelName, tag='val'):
 
     y_pred_mx = torch.cat(y_pred_mx)
     y_true_mx = torch.cat(y_true_mx) # [n_samples, 47] 
-    y_true_states = y_true_mx.numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min  
+    y_true_states = y_true_mx.numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min 
+    # print (f"y_true_states: {y_true_states}----y_true_mx:{y_true_mx}")
     y_pred_states = y_pred_mx.numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min  #(#n_samples, 47)
 
     # print (y_true_states)
@@ -413,84 +414,83 @@ test_loss, mae,std_mae, rmse, rmse_states, pcc, pcc_states, r2, r2_states, var, 
 print('Final evaluation')
 print('TEST MAE {:5.4f} | std {:5.4f} | RMSE {:5.4f} | RMSEs {:5.4f} | PCC {:5.4f} | PCCs {:5.4f} | R2 {:5.4f} | R2s {:5.4f} | Var {:5.4f} | Vars {:5.4f} | Peak {:5.4f}'.format( mae, std_mae, rmse, rmse_states, pcc, pcc_states,r2, r2_states, var, var_states, peak_mae))
 
-# ####################################################
-# # ---- get the predictionm
-# ####################################################
-# def GetPrediction(model, data_loader, data, modelName, tag='Prediction'):
-#     model.eval()
+####################################################
+# ---- get the predictionm
+####################################################
+def GetPrediction(model, data_loader, data, modelName, tag='Prediction'):
+    model.eval()
 
-#     y_true, y_pred = [], []
-#     batch_size = args.batch
-#     y_pred_mx = []
-#     y_true_mx = []
-#     X_true_mx = []
+    y_true, y_pred = [], []
+    batch_size = args.batch
+    y_pred_mx = []
+    y_true_mx = []
+    X_true_mx = []
 
-#     if modelName == 'cola_gnn_epi':
-#         BetaList = []
-#         GammaList = []
-#         NGMList = []
+    if modelName == 'cola_gnn_epi':
+        BetaList = []
+        GammaList = []
+        NGMList = []
 
-#     for inputs in data_loader.get_batches(data, batch_size, False):
-#         """
-#         X, Y, train_coeffs  = inputs[0], inputs[1], inputs[2]
-#         X = X.cuda()
-#         Y = Y.cuda()
-#         if modelName == "cola_gnn_epi":
-#             output, EpiOutput, _, _, _  = model(X)
-#         else: #666
-#             results, dynamic_adj  = model(data_loader.times, train_coeffs, X)
-#         """
-#         X, Y, train_coeffs = inputs[0], inputs[1], inputs[2]
-#         if modelName == 'cola_gnn_epi':
-#             output, EpiOutput, Beta, Gamma, NGMT  = model(X)
-#         else:
-#             output, _  = model(data_loader.times, train_coeffs, X)
+    for inputs in data_loader.get_batches(data, batch_size, False):
+        """
+        X, Y, train_coeffs  = inputs[0], inputs[1], inputs[2]
+        X = X.cuda()
+        Y = Y.cuda()
+        if modelName == "cola_gnn_epi":
+            output, EpiOutput, _, _, _  = model(X)
+        else: #666
+            results, dynamic_adj  = model(data_loader.times, train_coeffs, X)
+        """
+        X, Y, train_coeffs = inputs[0], inputs[1], inputs[2]
+        if modelName == 'cola_gnn_epi':
+            output, EpiOutput, Beta, Gamma, NGMT  = model(X)
+        else:
+            output, _  = model(data_loader.times, train_coeffs, X)
 
-#         X_true_mx.append(X)
-#         y_true_mx.append(Y.data.cpu())
-#         y_pred_mx.append(output.data.cpu())
+        X_true_mx.append(X)
+        y_true_mx.append(Y.data.cpu())
+        y_pred_mx.append(output.data.cpu())
 
-#         if modelName == 'cola_gnn_epi':
-#             BetaList.append(Beta.cpu().detach())
-#             GammaList.append(Gamma.cpu().detach())
-#             NGMList.append(NGMT.cpu().detach())
+        if modelName == 'cola_gnn_epi':
+            BetaList.append(Beta.cpu().detach())
+            GammaList.append(Gamma.cpu().detach())
+            NGMList.append(NGMT.cpu().detach())
 
-#     X_true_mx = torch.cat(X_true_mx)
-#     y_pred_mx = torch.cat(y_pred_mx)
-#     y_true_mx = torch.cat(y_true_mx) # [n_samples, 47]
+    X_true_mx = torch.cat(X_true_mx)
+    y_pred_mx = torch.cat(y_pred_mx)
+    y_true_mx = torch.cat(y_true_mx) # [n_samples, 47]
 
-#     if modelName == 'cola_gnn_epi':
-#         BetaList = torch.cat(BetaList).numpy()
-#         GammaList = torch.cat(GammaList).numpy()
-#         NGMList = torch.cat(NGMList).numpy()
+    if modelName == 'cola_gnn_epi':
+        BetaList = torch.cat(BetaList).numpy()
+        GammaList = torch.cat(GammaList).numpy()
+        NGMList = torch.cat(NGMList).numpy()
 
-#     # Restore data to real values
-#     # X_true_states = X_true_mx.cpu().numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min
-#     y_true_states = y_true_mx.cpu().numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min
-#     y_pred_states = y_pred_mx.cpu().numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min  #(#n_samples, 47)
+    # Restore data to real values
+    # X_true_states = X_true_mx.cpu().numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min
+    y_true_states = y_true_mx.cpu().numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min
+    y_pred_states = y_pred_mx.cpu().numpy() * (data_loader.max - data_loader.min ) * 1.0 + data_loader.min  #(#n_samples, 47)
 
-#     # Time * location
-#     # print ("--------- X_true")
-#     # print (X_true_states.shape)
-#     # print ("--------- y_true")
-#     # print (y_true_states.shape)
-#     # print ("--------- y_pred")
-#     # print (y_pred_states.shape)
-#     # print ("--------- NextGenerationMatrix")
-#     # print (NextGenerationMatrix.shape)
-#     if modelName == 'cola_gnn_epi':
-#         return y_true_states, y_pred_states, BetaList, GammaList, NGMList
-#     else:
-#         return y_true_states, y_pred_states
+    # Time * location
+    # print ("--------- X_true")
+    # print (X_true_states.shape)
+    # print ("--------- y_true")
+    # print (y_true_states.shape)
+    # print ("--------- y_pred")
+    # print (y_pred_states.shape)
+    # print ("--------- NextGenerationMatrix")
+    # print (NextGenerationMatrix.shape)
+    if modelName == 'cola_gnn_epi':
+        return y_true_states, y_pred_states, BetaList, GammaList, NGMList
+    else:
+        return y_true_states, y_pred_states
 
 
-# # plot trends of predicted case and real case
-# y_true, y_pred = GetPrediction(model, data_loader, data_loader.test, args.model, tag='Prediction')
-# save_dir = './Figures/%s/' % (log_token)
-# if not os.path.exists(save_dir):
-#     os.makedirs(save_dir)
-
-# PlotPredictionTrends(y_true.T, y_pred.T, save_dir)
+# plot trends of predicted case and real case
+y_true, y_pred = GetPrediction(model, data_loader, data_loader.test, args.model, tag='Prediction')
+save_dir = './Figures/%s/' % (log_token)
+if not os.path.exists(save_dir):
+    os.makedirs(save_dir)
+PlotPredictionTrends(y_true.T, y_pred.T, save_dir)
 # # # PlotParameters(BetaList.T, GammaList.T, save_dir)
 
 # PlotTrends(X_true.transpose(2, 0, 1), y_true.T, y_pred.T, save_dir, args.horizon)
